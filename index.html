@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daraz Offer App</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-orange: #ff6b35;
+            --secondary-orange: #ff8c42;
+            --light-orange: #ffa366;
+            --dark-orange: #e55a2b;
+        }
+        
+        .bg-primary { background-color: var(--primary-orange); }
+        .bg-secondary { background-color: var(--secondary-orange); }
+        .bg-light { background-color: var(--light-orange); }
+        .text-primary { color: var(--primary-orange); }
+        .border-primary { border-color: var(--primary-orange); }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange));
+        }
+        
+        .product-card {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.3);
+        }
+        
+        .search-box {
+            transition: all 0.3s ease;
+        }
+        
+        .search-box:focus {
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+        
+        .admin-panel {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        
+        .file-upload-area {
+            border: 2px dashed var(--primary-orange);
+            transition: all 0.3s ease;
+        }
+        
+        .file-upload-area:hover {
+            background-color: rgba(255, 107, 53, 0.05);
+        }
+        
+        .loading-spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--primary-orange);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-shopping-bag text-2xl"></i>
+                <h1 class="text-2xl font-bold">Daraz Offer App</h1>
+            </div>
+            <div class="relative">
+                <button id="menuBtn" class="text-white hover:text-gray-200 text-2xl">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <div id="dropdownMenu" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50 hidden">
+                    <button id="adminBtn" class="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100 rounded-md">
+                        <i class="fas fa-user-shield mr-2"></i>Admin Panel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div class="container mx-auto p-4">
+        <div class="relative">
+            <input type="text" id="searchInput" placeholder="পণ্য খুঁজুন..." 
+                class="w-full p-4 pl-12 rounded-lg border-2 border-gray-200 search-box focus:border-primary focus:outline-none text-lg">
+            <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        </div>
+    </div>
+
+    <!-- Products Container -->
+    <div class="container mx-auto p-4">
+        <div id="productsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Products will be dynamically loaded here -->
+        </div>
+        <div id="noProducts" class="text-center py-16 hidden">
+            <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-xl text-gray-500 mb-2">কোন পণ্য পাওয়া যায়নি</h3>
+            <p class="text-gray-400">নতুন পণ্য যোগ করতে Admin Panel ব্যবহার করুন</p>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-xl max-w-md w-full mx-4">
+            <h2 class="text-2xl font-bold text-center mb-6 text-primary">
+                <i class="fas fa-lock mr-2"></i>Admin Login
+            </h2>
+            <div class="space-y-4">
+                <input type="password" id="adminPassword" placeholder="পাসওয়ার্ড লিখুন" 
+                    class="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none">
+                <div class="flex space-x-3">
+                    <button id="loginBtn" class="flex-1 bg-primary text-white py-3 rounded-lg hover:bg-opacity-90 transition">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                    <button id="cancelLoginBtn" class="flex-1 bg-gray-500 text-white py-3 rounded-lg hover:bg-opacity-90 transition">
+                        <i class="fas fa-times mr-2"></i>Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div id="adminModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="admin-panel p-6 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-primary">
+                    <i class="fas fa-tools mr-2"></i>Admin Panel
+                </h2>
+                <button id="closeAdminBtn" class="text-gray-500 hover:text-gray-700 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Add Product Form -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <h3 class="text-xl font-semibold mb-4 text-primary">
+                    <i class="fas fa-plus-circle mr-2"></i>নতুন পণ্য যোগ করুন
+                </h3>
+                <form id="addProductForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Product Link</label>
+                        <input type="url" id="productLink" required
+                            class="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
+                            placeholder="https://example.com/product">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Product Image</label>
+                        <div class="file-upload-area p-6 rounded-lg text-center cursor-pointer" onclick="document.getElementById('imageUpload').click()">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-primary mb-2"></i>
+                            <p class="text-gray-600">ছবি আপলোড করতে এখানে ক্লিক করুন</p>
+                            <p class="text-sm text-gray-400 mt-1">JPG, PNG, GIF, WebP supported</p>
+                        </div>
+                        <input type="file" id="imageUpload" accept="image/*" class="hidden">
+                        <div id="imagePreview" class="mt-4 hidden">
+                            <img id="previewImg" class="image-preview mx-auto">
+                            <button type="button" id="removeImage" class="mt-2 text-red-500 hover:text-red-700">
+                                <i class="fas fa-trash mr-1"></i>Remove Image
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Product Title</label>
+                        <input type="text" id="productTitle" required
+                            class="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
+                            placeholder="পণ্যের নাম">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Product Description</label>
+                        <textarea id="productDescription" required rows="4"
+                            class="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
+                            placeholder="পণ্যের বিবরণ"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg hover:bg-opacity-90 transition">
+                        <i class="fas fa-plus mr-2"></i>পণ্য যোগ করুন
+                    </button>
+                </form>
+            </div>
+
+            <!-- Product Management -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-xl font-semibold mb-4 text-primary">
+                    <i class="fas fa-list mr-2"></i>পণ্য ব্যবস্থাপনা
+                </h3>
+                <div id="adminProductsList" class="space-y-3">
+                    <!-- Admin products list will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DarazOfferApp {
+            constructor() {
+                this.products = JSON.parse(localStorage.getItem('daraz_products')) || [];
+                this.isAdminLoggedIn = false;
+                this.selectedImage = null;
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.displayProducts();
+                this.updateAdminProductsList();
+            }
+
+            setupEventListeners() {
+                // Menu and Admin
+                document.getElementById('menuBtn').addEventListener('click', () => {
+                    const dropdown = document.getElementById('dropdownMenu');
+                    dropdown.classList.toggle('hidden');
+                });
+
+                document.getElementById('adminBtn').addEventListener('click', () => {
+                    document.getElementById('dropdownMenu').classList.add('hidden');
+                    document.getElementById('loginModal').classList.remove('hidden');
+                });
+
+                document.getElementById('loginBtn').addEventListener('click', () => this.handleAdminLogin());
+                document.getElementById('cancelLoginBtn').addEventListener('click', () => {
+                    document.getElementById('loginModal').classList.add('hidden');
+                });
+
+                document.getElementById('closeAdminBtn').addEventListener('click', () => {
+                    document.getElementById('adminModal').classList.add('hidden');
+                });
+
+                // Search
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.searchProducts(e.target.value);
+                });
+
+                // Image Upload
+                document.getElementById('imageUpload').addEventListener('change', (e) => {
+                    this.handleImageUpload(e);
+                });
+
+                document.getElementById('removeImage').addEventListener('click', () => {
+                    this.removeSelectedImage();
+                });
+
+                // Add Product Form
+                document.getElementById('addProductForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addProduct();
+                });
+
+                // Close modals on outside click
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.relative') && !e.target.closest('#dropdownMenu')) {
+                        document.getElementById('dropdownMenu').classList.add('hidden');
+                    }
+                });
+
+                // Enter key for login
+                document.getElementById('adminPassword').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.handleAdminLogin();
+                    }
+                });
+            }
+
+            handleImageUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                // Check file type
+                const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+                if (!allowedTypes.includes(file.type)) {
+                    alert('অসমর্থিত ফাইল ফরম্যাট! শুধুমাত্র JPG, PNG, GIF, WebP সমর্থিত।');
+                    return;
+                }
+
+                // Check file size (max 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('ফাইল সাইজ অনেক বড়! সর্বোচ্চ 5MB সমর্থিত।');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.selectedImage = e.target.result;
+                    this.showImagePreview(e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+
+            showImagePreview(imageSrc) {
+                const previewContainer = document.getElementById('imagePreview');
+                const previewImg = document.getElementById('previewImg');
+                
+                previewImg.src = imageSrc;
+                previewContainer.classList.remove('hidden');
+            }
+
+            removeSelectedImage() {
+                this.selectedImage = null;
+                document.getElementById('imagePreview').classList.add('hidden');
+                document.getElementById('imageUpload').value = '';
+            }
+
+            handleAdminLogin() {
+                const password = document.getElementById('adminPassword').value;
+                if (password === 'Chayon@1810695017') {
+                    this.isAdminLoggedIn = true;
+                    document.getElementById('loginModal').classList.add('hidden');
+                    document.getElementById('adminModal').classList.remove('hidden');
+                    document.getElementById('adminPassword').value = '';
+                    this.updateAdminProductsList();
+                } else {
+                    alert('ভুল পাসওয়ার্ড!');
+                }
+            }
+
+            addProduct() {
+                if (!this.selectedImage) {
+                    alert('পণ্যের ছবি আপলোড করুন!');
+                    return;
+                }
+
+                const link = document.getElementById('productLink').value;
+                const title = document.getElementById('productTitle').value;
+                const description = document.getElementById('productDescription').value;
+
+                if (!link || !title || !description) {
+                    alert('সকল ফিল্ড পূরণ করুন!');
+                    return;
+                }
+
+                const product = {
+                    id: Date.now(),
+                    link: link,
+                    image: this.selectedImage,
+                    title: title,
+                    description: description,
+                    dateAdded: new Date().toLocaleString('bn-BD')
+                };
+
+                this.products.push(product);
+                this.saveProducts();
+                this.displayProducts();
+                this.updateAdminProductsList();
+                this.resetForm();
+                
+                alert('পণ্য সফলভাবে যোগ করা হয়েছে!');
+            }
+
+            resetForm() {
+                document.getElementById('addProductForm').reset();
+                this.removeSelectedImage();
+            }
+
+            removeProduct(id) {
+                if (confirm('আপনি কি এই পণ্যটি মুছে ফেলতে চান?')) {
+                    this.products = this.products.filter(product => product.id !== id);
+                    this.saveProducts();
+                    this.displayProducts();
+                    this.updateAdminProductsList();
+                }
+            }
+
+            searchProducts(query) {
+                const filteredProducts = query.trim() === '' 
+                    ? this.products 
+                    : this.products.filter(product => 
+                        product.title.toLowerCase().includes(query.toLowerCase()) ||
+                        product.description.toLowerCase().includes(query.toLowerCase())
+                    );
+                
+                this.displayProducts(filteredProducts);
+            }
+
+            displayProducts(productsToShow = this.products) {
+                const container = document.getElementById('productsContainer');
+                const noProducts = document.getElementById('noProducts');
+
+                if (productsToShow.length === 0) {
+                    container.innerHTML = '';
+                    noProducts.classList.remove('hidden');
+                    return;
+                }
+
+                noProducts.classList.add('hidden');
+                container.innerHTML = productsToShow.map(product => `
+                    <div class="product-card bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="relative">
+                            <img src="${product.image}" alt="${product.title}" 
+                                class="w-full h-48 object-cover">
+                            <div class="absolute top-2 right-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs">
+                                <i class="fas fa-tag mr-1"></i>অফার
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-bold text-lg mb-2 text-gray-800">${product.title}</h3>
+                            <p class="text-gray-600 text-sm mb-4 line-clamp-3">${product.description}</p>
+                            <button onclick="app.orderNow('${product.link}')" 
+                                class="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-opacity-90 transition">
+                                <i class="fas fa-shopping-cart mr-2"></i>অর্ডার করুন
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            updateAdminProductsList() {
+                const container = document.getElementById('adminProductsList');
+                
+                if (this.products.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 text-center py-4">কোন পণ্য নেই</p>';
+                    return;
+                }
+
+                container.innerHTML = this.products.map(product => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center space-x-3">
+                            <img src="${product.image}" alt="${product.title}" 
+                                class="w-12 h-12 object-cover rounded">
+                            <div>
+                                <h4 class="font-medium text-gray-800">${product.title}</h4>
+                                <p class="text-sm text-gray-500">${product.dateAdded}</p>
+                            </div>
+                        </div>
+                        <button onclick="app.removeProduct(${product.id})" 
+                            class="text-red-500 hover:text-red-700 px-3 py-1 rounded">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            orderNow(link) {
+                if (link) {
+                    window.open(link, '_blank');
+                } else {
+                    alert('পণ্যের লিংক পাওয়া যায়নি!');
+                }
+            }
+
+            saveProducts() {
+                localStorage.setItem('daraz_products', JSON.stringify(this.products));
+            }
+        }
+
+        // Initialize the app
+        const app = new DarazOfferApp();
+
+        // Add some sample products if none exist
+        if (app.products.length === 0) {
+            // You can add sample products here if needed
+        }
+    </script>
+</body>
+</html>
